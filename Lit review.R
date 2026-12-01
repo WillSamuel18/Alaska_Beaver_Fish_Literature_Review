@@ -113,6 +113,9 @@ sum(lit_filtered$`Data type` == "TEK" & lit_filtered$Region == "Arctic", na.rm =
 
 
 # Plotting ----------------------------------------------------------------
+effect_legend_title <- "Effect on fish"
+rev_legend <- guides(fill = guide_legend(reverse = TRUE))
+plot_df <- function(df) df %>% mutate(`Data type` = recode(`Data type`, "Management Action" = "Management action"))
 
 
 cols <- c(
@@ -126,15 +129,15 @@ cols <- c(
 )
 
 
-cols <- c("#1B3A4B", "#2D6A4F", "#B08968")
+cols <- c("Empirical" = "#1F3A4D", "Management action" = "#4F7FA8", "TEK" = "#B9D0E3")
 
 
 
-Regions_plot <- ggplot(lit_filtered, aes(x = Region, fill = `Data type`)) +
+Regions_plot <- ggplot(plot_df(lit_filtered), aes(x = Region, fill = `Data type`)) +
   geom_bar(width = 0.7) + #color = "black",
   coord_flip() +
   scale_fill_manual(values = cols) +
-  labs(title = "C", x = NULL, y = "Number of documents", fill = "Data type") +
+  labs(title = "C", x = NULL, y = "Number of documents", fill = "Data type") + rev_legend +
   theme_cowplot() +
   theme(
     legend.position = "bottom",
@@ -146,7 +149,7 @@ Regions_plot <- ggplot(lit_filtered, aes(x = Region, fill = `Data type`)) +
   )
 Regions_plot
 
-ggsave("Figures/Regions_plot.jpeg", Regions_plot, 
+ggsave("Figures/Regions_plot (colorblind).jpeg", Regions_plot, 
        width = 7, 
        height = 5, 
        dpi = 300)
@@ -154,9 +157,9 @@ ggsave("Figures/Regions_plot.jpeg", Regions_plot,
 
 
 cols_effect <- c(
-  "Negative" = "#B04A4A",
-  "Neutral" = "#7A868C",
-  "Mixed" = "#8B6F47",
+  "Negative" = "#8E2C2C",
+  "Neutral" = "#8A959A",
+  "Mixed" = "#8A5A35",
   "Positive" = "#2F7D4A"
 )
 
@@ -180,7 +183,7 @@ effects_plot <- ggplot(lit_filtered2, aes(x = Region, fill = `General effect on 
     limits = effect_order,
     breaks = effect_order
   ) +
-  labs(title = "A", x = NULL, y = "Number of documents", fill = "General effect on fish") +
+  labs(title = "A", x = NULL, y = "Number of documents", fill = effect_legend_title) + rev_legend +
   theme_cowplot() +
   theme(
     legend.position = "bottom",
@@ -193,7 +196,7 @@ effects_plot <- ggplot(lit_filtered2, aes(x = Region, fill = `General effect on 
 
 effects_plot
 
-ggsave("Figures/effects_plot.jpeg", effects_plot, 
+ggsave("Figures/effects_plot (colorblind).jpeg", effects_plot, 
        width = 8, 
        height = 6, 
        dpi = 300)
@@ -201,9 +204,9 @@ ggsave("Figures/effects_plot.jpeg", effects_plot,
 
 
 
-datatype_plot <- ggplot(lit_filtered2, aes(x = `Data type`, fill = `General effect on fish`)) +
+datatype_plot <- ggplot(plot_df(lit_filtered2) %>% mutate(`Data type` = factor(`Data type`, levels = c("TEK", "Management action", "Empirical"))), aes(x = `Data type`, fill = `General effect on fish`)) +
   geom_bar(
-    data = dplyr::filter(lit_filtered2, !is.na(`General effect on fish`)),
+    data = dplyr::filter(plot_df(lit_filtered2), !is.na(`General effect on fish`)) %>% mutate(`Data type` = factor(`Data type`, levels = c("TEK", "Management action", "Empirical"))),
     width = 0.7
   ) +
   coord_flip() +
@@ -212,7 +215,7 @@ datatype_plot <- ggplot(lit_filtered2, aes(x = `Data type`, fill = `General effe
     limits = effect_order,
     breaks = effect_order
   ) +
-  labs(title = "B", x = NULL, y = "Number of documents", fill = "General effect on fish") +
+  labs(title = "B", x = NULL, y = "Number of documents", fill = effect_legend_title) + rev_legend +
   theme_cowplot() +
   theme(
     legend.position = "none",
@@ -225,7 +228,7 @@ datatype_plot <- ggplot(lit_filtered2, aes(x = `Data type`, fill = `General effe
 
 datatype_plot
 
-ggsave("Figures/datatype_plot.jpeg", datatype_plot, 
+ggsave("Figures/datatype_plot (colorblind).jpeg", datatype_plot, 
        width = 8, 
        height = 6, 
        dpi = 300)
@@ -239,13 +242,13 @@ pubs_over_time <- lit_filtered %>%
     Decade = floor(Year / 10) * 10
   ) %>%
   ggplot(aes(x = Decade)) +
-  geom_bar() +
-  scale_x_continuous(breaks = seq(1960, 2030, 10)) +
+  geom_bar(fill = "#4A5A66") +
+  scale_x_continuous(breaks = seq(1960, 2020, 10), labels = paste0(seq(1960, 2020, 10), "s")) +
   labs(title = "D", x = "Decade", y = "Number of documents") +
   theme_cowplot()
 pubs_over_time
 
-ggsave("Figures/pubs_over_time.jpeg", pubs_over_time, 
+ggsave("Figures/pubs_over_time (colorblind).jpeg", pubs_over_time, 
        width = 7, 
        height = 5, 
        dpi = 300)
@@ -254,7 +257,7 @@ ggsave("Figures/pubs_over_time.jpeg", pubs_over_time,
 
 panel <- (effects_plot + datatype_plot)/(Regions_plot + pubs_over_time)
 
-ggsave("Figures/panel.jpeg", panel, 
+ggsave("Figures/panel (colorblind).jpeg", panel, 
        width = 12, 
        height = 10, 
        dpi = 300)
@@ -303,13 +306,15 @@ nrow(lit_lifestage)
 
 lifestage_plot <- ggplot(lit_lifestage, aes(x = Lifestage, fill = `General effect on fish`)) +
   geom_bar(width = 0.7) +
+  geom_text(data = count(lit_lifestage, Lifestage), aes(x = Lifestage, y = n, label = n), inherit.aes = FALSE, hjust = -0.3, size = 4, fontface = "bold") +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.08))) +
   coord_flip() +
   scale_fill_manual(
     values = cols_effect,
     limits = effect_order,
     breaks = effect_order
   ) +
-  labs(x = NULL, y = "Number of reported effects", fill = "General effect on fish") +
+  labs(x = NULL, y = "Number of reported effects", fill = effect_legend_title) + rev_legend +
   theme_cowplot() +
   theme(
     legend.position = "bottom",
@@ -321,7 +326,7 @@ lifestage_plot <- ggplot(lit_lifestage, aes(x = Lifestage, fill = `General effec
   )
 lifestage_plot
 
-ggsave("Figures/lifestage_plot.jpeg", lifestage_plot,
+ggsave("Figures/lifestage_plot (colorblind).jpeg", lifestage_plot,
        width = 8,
        height = 5,
        dpi = 300)
@@ -360,13 +365,15 @@ lit_position %>%
 
 position_plot <- ggplot(lit_position, aes(x = `Dam position`, fill = `General effect on fish`)) +
   geom_bar(width = 0.7) +
+  geom_text(data = count(lit_position, `Dam position`), aes(x = `Dam position`, y = n, label = n), inherit.aes = FALSE, hjust = -0.3, size = 4, fontface = "bold") +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.08))) +
   coord_flip() +
   scale_fill_manual(
     values = cols_effect,
     limits = effect_order,
     breaks = effect_order
   ) +
-  labs(title = "B", x = NULL, y = "Number of documents", fill = "General effect on fish") +
+  labs(title = "B", x = NULL, y = "Number of documents", fill = effect_legend_title) + rev_legend +
   theme_cowplot() +
   theme(
     legend.position = "bottom",
@@ -384,7 +391,7 @@ lifestage_position_plot <- (lifestage_plot + labs(title = "A")) / position_plot 
   theme(legend.position = "bottom")
 lifestage_position_plot
 
-ggsave("Figures/lifestage_position_plot.jpeg", lifestage_position_plot,
+ggsave("Figures/lifestage_position_plot (colorblind).jpeg", lifestage_position_plot,
        width = 8,
        height = 8,
        dpi = 300)
@@ -440,7 +447,7 @@ species_effects_plot <- ggplot(species_effects,
   scale_x_discrete(expand = expansion(add = 0.5)) +  # rows line up with the heat map
   scale_fill_manual(values = cols_effect, limits = effect_order, breaks = effect_order) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
-  labs(title = "A", x = NULL, y = "Number of reported effects", fill = "General effect on fish") +
+  labs(title = "A", x = NULL, y = "Number of reported effects", fill = effect_legend_title) + rev_legend +
   theme_cowplot() +
   theme(
     legend.title = element_text(face = "bold"),
@@ -456,12 +463,14 @@ effort_tiles <- species_effects %>%
   count(Species_group, Region, name = "Total") %>%
   complete(Species_group, Region, fill = list(Total = 0))
 
-species_effort_plot <- ggplot(effort_tiles, aes(x = Region, y = Species_group, fill = Total)) +
-  geom_tile(color = "white", linewidth = 1) +
-  geom_text(data = filter(effort_tiles, Total > 0), aes(label = Total),
-            size = 4, fontface = "bold") +
-  scale_fill_gradient(low = "grey95", high = "#61A5C2", guide = "none") +
-  scale_x_discrete(expand = c(0, 0)) +
+effort_tiles <- effort_tiles %>% mutate(Fill = ifelse(Total > 0, Total, NA))
+species_effort_plot <- ggplot(effort_tiles, aes(x = Region, y = Species_group, fill = Fill)) +
+  geom_tile(color = "grey85", linewidth = 0.6) +
+  geom_text(data = filter(effort_tiles, Total > 0), aes(label = Total, colour = Total >= 9),
+            size = 4, fontface = "bold", show.legend = FALSE) +
+  scale_colour_manual(values = c(`FALSE` = "black", `TRUE` = "white"), guide = "none") +
+  scale_fill_gradient(low = "#D3E4F1", high = "#23577F", na.value = "white", guide = "none") +
+  scale_x_discrete(expand = c(0, 0), position = "top") +
   scale_y_discrete(expand = expansion(add = 0.5)) +
   labs(title = "B", x = NULL, y = NULL) +
   theme_cowplot() +
@@ -478,7 +487,7 @@ species_figure <- (species_effects_plot + species_effort_plot) +
   theme(legend.position = "bottom")
 species_figure
 
-ggsave("Figures/species_effects_effort.jpeg", species_figure,
+ggsave("Figures/species_effects_effort (colorblind).jpeg", species_figure,
        width = 12,
        height = 8,
        dpi = 300)
