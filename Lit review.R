@@ -1,34 +1,35 @@
 ################################################################################
-#################### Alaska Beaver and Fish Literature Review ##################
-################ Authors: Will Samuel (UAF) and Erin Larson (UAA) ##############
+# Damming evidence? A synthesis of beaver effects on fish in Alaska
+# Will Samuel (UAF) and Erin Larson (UAA)
+#
+# Summary statistics and figures for the 75 documents in the review.
+#
+# Input:  Annotated bibliography Final.xlsx
+#           "Final Literature Used for Figs" tab: one row per document
+#           "Species effects" tab: one row per document x species
+# Output: Figures/*.jpeg (colorblind-friendly palette, used in the manuscript)
+#           panel (colorblind).jpeg                   = Figure 2
+#           species_effects_effort (colorblind).jpeg  = Figure 3
+#           lifestage_position_plot (colorblind).jpeg = Figure 4
+#
 ################################################################################
 
-
 library(tidyverse)
-library(ggplot2)
 library(readxl)
 library(cowplot)
 library(patchwork)
 
 
+# Data --------------------------------------------------------------------
 
-
-
-#Quick data processing
-
-#lit <- read_excel("Annotated bibliography.xlsx")
 lit <- read_excel("Annotated bibliography Final.xlsx")
-str(lit)
 
-
-
+# Keep the documents analyzed in the review (Include in Map = Y)
 lit_filtered <- lit %>%
   filter(!is.na(Region), !is.na(`Data type`),
          `Include in Map` == "Y")
-  
-nrow(lit_filtered) #75 articles that directly discuss beaver/fish interactions
 
-
+nrow(lit_filtered) # 75 documents
 
 lit_filtered$Region <- factor(
   lit_filtered$Region,
@@ -40,12 +41,10 @@ lit_filtered <- lit_filtered %>%
   mutate(`General effect on fish` = na_if(`General effect on fish`, "NA"))
 
 
+# Summary statistics ------------------------------------------------------
+# Expected values from the manuscript are given after each line.
 
-
-
-# Summary Statisitics -----------------------------------------------------
-#Overall
-nrow(lit_filtered) #75
+# Overall
 sum(lit_filtered$`Article Type` == "Publication", na.rm = TRUE) #19
 sum(lit_filtered$`Article Type` == "Agency report", na.rm = TRUE) #39
 sum(lit_filtered$`Article Type` == "Thesis/dissertation", na.rm = TRUE) #11
@@ -61,7 +60,6 @@ sum(lit_filtered$`General effect on fish` == "Positive", na.rm = TRUE) #12
 sum(lit_filtered$`General effect on fish` == "Negative", na.rm = TRUE) #49
 sum(lit_filtered$`General effect on fish` == "Neutral", na.rm = TRUE) #4
 sum(lit_filtered$`General effect on fish` == "Mixed", na.rm = TRUE) #10
-
 
 
 #SEAK
@@ -110,31 +108,18 @@ sum(lit_filtered$`Data type` == "Management Action" & lit_filtered$Region == "Ar
 sum(lit_filtered$`Data type` == "TEK" & lit_filtered$Region == "Arctic", na.rm = TRUE) #1
 
 
-
-
-# Plotting ----------------------------------------------------------------
+# Figure 2: documents by effect, data type, region, and decade -----------
 effect_legend_title <- "Effect on fish"
 rev_legend <- guides(fill = guide_legend(reverse = TRUE))
 plot_df <- function(df) df %>% mutate(`Data type` = recode(`Data type`, "Management Action" = "Management action"))
 
 
-cols <- c(
-  "#1B3A4B",
-  "#2A6F97",
-  "#61A5C2",
-  "#2D6A4F",
-  "#74C69D",
-  "#B08968",
-  "#D9ED92"
-)
-
-
+# Colors for data type (Figure 2C) and effect on fish (all figures)
 cols <- c("Empirical" = "#1F3A4D", "Management action" = "#4F7FA8", "TEK" = "#B9D0E3")
 
 
-
 Regions_plot <- ggplot(plot_df(lit_filtered), aes(x = Region, fill = `Data type`)) +
-  geom_bar(width = 0.7) + #color = "black",
+  geom_bar(width = 0.7) +
   coord_flip() +
   scale_fill_manual(values = cols) +
   labs(title = "C", x = NULL, y = "Number of documents", fill = "Data type") + rev_legend +
@@ -149,11 +134,10 @@ Regions_plot <- ggplot(plot_df(lit_filtered), aes(x = Region, fill = `Data type`
   )
 Regions_plot
 
-ggsave("Figures/Regions_plot (colorblind).jpeg", Regions_plot, 
-       width = 7, 
-       height = 5, 
+ggsave("Figures/Regions_plot (colorblind).jpeg", Regions_plot,
+       width = 7,
+       height = 5,
        dpi = 300)
-
 
 
 cols_effect <- c(
@@ -167,9 +151,6 @@ effect_order <- c("Negative", "Neutral", "Mixed", "Positive")
 
 lit_filtered2 <- lit_filtered %>%
   mutate(`General effect on fish` = factor(`General effect on fish`, levels = effect_order))
-
-
-
 
 
 effects_plot <- ggplot(lit_filtered2, aes(x = Region, fill = `General effect on fish`)) +
@@ -196,12 +177,10 @@ effects_plot <- ggplot(lit_filtered2, aes(x = Region, fill = `General effect on 
 
 effects_plot
 
-ggsave("Figures/effects_plot (colorblind).jpeg", effects_plot, 
-       width = 8, 
-       height = 6, 
+ggsave("Figures/effects_plot (colorblind).jpeg", effects_plot,
+       width = 8,
+       height = 6,
        dpi = 300)
-
-
 
 
 datatype_plot <- ggplot(plot_df(lit_filtered2) %>% mutate(`Data type` = factor(`Data type`, levels = c("TEK", "Management action", "Empirical"))), aes(x = `Data type`, fill = `General effect on fish`)) +
@@ -228,12 +207,10 @@ datatype_plot <- ggplot(plot_df(lit_filtered2) %>% mutate(`Data type` = factor(`
 
 datatype_plot
 
-ggsave("Figures/datatype_plot (colorblind).jpeg", datatype_plot, 
-       width = 8, 
-       height = 6, 
+ggsave("Figures/datatype_plot (colorblind).jpeg", datatype_plot,
+       width = 8,
+       height = 6,
        dpi = 300)
-
-
 
 
 pubs_over_time <- lit_filtered %>%
@@ -248,25 +225,23 @@ pubs_over_time <- lit_filtered %>%
   theme_cowplot()
 pubs_over_time
 
-ggsave("Figures/pubs_over_time (colorblind).jpeg", pubs_over_time, 
-       width = 7, 
-       height = 5, 
+ggsave("Figures/pubs_over_time (colorblind).jpeg", pubs_over_time,
+       width = 7,
+       height = 5,
        dpi = 300)
 
 
-
+# Figure 2: (A) effects by region, (B) by data type, (C) data type by region,
+# (D) documents by decade
 panel <- (effects_plot + datatype_plot)/(Regions_plot + pubs_over_time)
 
-ggsave("Figures/panel (colorblind).jpeg", panel, 
-       width = 12, 
-       height = 10, 
+ggsave("Figures/panel (colorblind).jpeg", panel,
+       width = 12,
+       height = 10,
        dpi = 300)
 
 
-
-
-
-# Effects by life stage (standalone figure) -------------------------------
+# Figure 4A: effects by life stage ----------------------------------------
 # Built from the "Species effects" tab (one row per document x species), so the
 # unit is the species-level reported effect. A reported effect that involves more
 # than one life stage is counted once for each life stage, so bars sum to more
@@ -332,9 +307,7 @@ ggsave("Figures/lifestage_plot (colorblind).jpeg", lifestage_plot,
        dpi = 300)
 
 
-
-
-# Effects by lateral dam position (panel B of the life-stage figure) ---------
+# Figure 4B: effects by lateral dam position -------------------------------
 # Document-level effects, grouped by where the beaver dams described in each
 # document were located ("Dam position" column, classified 2026-11-20):
 #   Main channel = dam across a channel with its own through-flow that fish
@@ -385,7 +358,7 @@ position_plot <- ggplot(lit_position, aes(x = `Dam position`, fill = `General ef
   )
 position_plot
 
-# Combined figure: (A) life stage, (B) dam position, shared legend
+# Figure 4: (A) life stage, (B) dam position, shared legend
 lifestage_position_plot <- (lifestage_plot + labs(title = "A")) / position_plot +
   plot_layout(guides = "collect") &
   theme(legend.position = "bottom")
@@ -397,9 +370,7 @@ ggsave("Figures/lifestage_position_plot (colorblind).jpeg", lifestage_position_p
        dpi = 300)
 
 
-
-
-# Species effects and research effort (standalone figure) -------------------
+# Figure 3: species effects and research effort ---------------------------
 # Reads the "Species effects" tab: one row per document x species, with the
 # effect on that species (coded per species, not inherited from the document).
 # Left (A): number of documents for each species, split by effect on that species
